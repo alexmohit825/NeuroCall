@@ -1396,6 +1396,8 @@ case .plate031:
             return []
         case .plate106:
             return []
+        case .plate107, .plate108:
+            return []
         case .plate089:
             return []
 
@@ -2664,6 +2666,8 @@ case .plate031:
             return []
         case .plate106:
             return []
+        case .plate107, .plate108:
+            return []
         case .plate089:
             return []
 
@@ -2967,6 +2971,8 @@ case .plate031:
         case .plate105:
             return []
         case .plate106:
+            return []
+        case .plate107, .plate108:
             return []
         case .plate089:
             return []
