@@ -149,31 +149,6 @@ public struct ZoomablePlateImageView: View {
                         Spacer()
                     }
                 }
-                
-                // Bottom Subtle Navigation / Zoom Hint
-                VStack {
-                    Spacer()
-                    HStack {
-                        if isZoomed {
-                            Text("Drag to pan â€¢ Double-tap or tap Reset to exit zoom")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundColor(ObsidianTheme.textMuted)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Color.black.opacity(0.75))
-                                .cornerRadius(4)
-                        } else if onSwipeNext != nil || onSwipePrevious != nil {
-                            Text("Slide finger â—€ â–¶ to navigate â€¢ Pinch to zoom")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundColor(ObsidianTheme.textMuted)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Color.black.opacity(0.75))
-                                .cornerRadius(4)
-                        }
-                    }
-                    .padding(.bottom, 6)
-                }
             }
             .clipped()
         }

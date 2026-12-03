@@ -46,7 +46,10 @@ public struct NeurosurgicalProceduresView: View {
                 // Horizontal Procedure Selector Pills
                 procedureSelectorBar
                 
-                // Active Procedure Detail Card
+                // Quick Prev / Next Procedure Stepper Bar
+                procedureNavBar
+                
+                // Active Procedure Detail Card (Swipe left/right anywhere on card)
                 Group {
                     switch selectedProcedure {
                     case "evd":
@@ -65,6 +68,21 @@ public struct NeurosurgicalProceduresView: View {
                         EVDDetailCard(onSwipeNext: { selectAdjacent(direction: 1) }, onSwipePrevious: { selectAdjacent(direction: -1) })
                     }
                 }
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 24)
+                        .onEnded { value in
+                            let dx = value.translation.width
+                            let dy = value.translation.height
+                            if abs(dx) > 36 && abs(dx) > abs(dy) * 1.4 {
+                                if dx < 0 {
+                                    selectAdjacent(direction: 1)
+                                } else {
+                                    selectAdjacent(direction: -1)
+                                }
+                            }
+                        }
+                )
                 
                 // Peer-Reviewed Clinical Citations (Guideline 1.4.1)
                 InlineCitationCard(
@@ -105,35 +123,85 @@ public struct NeurosurgicalProceduresView: View {
     
     // MARK: - Selector Bar
     private var procedureSelectorBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(procedures) { proc in
-                    Button(action: {
-                        HapticManager.impact(style: .light)
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            selectedProcedure = proc.id
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(procedures) { proc in
+                        Button(action: {
+                            HapticManager.impact(style: .light)
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                selectedProcedure = proc.id
+                            }
+                        }) {
+                            HStack(spacing: 6) {
+                                Image(systemName: proc.icon)
+                                    .font(.system(size: 11, weight: .bold))
+                                Text(proc.title)
+                                    .font(.system(size: 11, weight: .bold))
+                            }
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 12)
+                            .background(selectedProcedure == proc.id ? proc.accentColor : ObsidianTheme.surfaceGlass)
+                            .foregroundColor(selectedProcedure == proc.id ? (proc.accentColor == ObsidianTheme.neonCyan ? .black : .white) : ObsidianTheme.textSecondary)
+                            .cornerRadius(10)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(selectedProcedure == proc.id ? proc.accentColor : ObsidianTheme.borderSubtle, lineWidth: 1)
+                            )
                         }
-                    }) {
-                        HStack(spacing: 6) {
-                            Image(systemName: proc.icon)
-                                .font(.system(size: 11, weight: .bold))
-                            Text(proc.title)
-                                .font(.system(size: 11, weight: .bold))
-                        }
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 12)
-                        .background(selectedProcedure == proc.id ? proc.accentColor : ObsidianTheme.surfaceGlass)
-                        .foregroundColor(selectedProcedure == proc.id ? (proc.accentColor == ObsidianTheme.neonCyan ? .black : .white) : ObsidianTheme.textSecondary)
-                        .cornerRadius(10)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(selectedProcedure == proc.id ? proc.accentColor : ObsidianTheme.borderSubtle, lineWidth: 1)
-                        )
+                        .id(proc.id)
                     }
                 }
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
+            .onChange(of: selectedProcedure) { newId in
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    proxy.scrollTo(newId, anchor: .center)
+                }
+            }
         }
+    }
+    
+    // MARK: - Quick Prev / Next Stepper Bar
+    private var procedureNavBar: some View {
+        let currentIdx = (procedures.firstIndex(where: { $0.id == selectedProcedure }) ?? 0) + 1
+        return HStack(spacing: 10) {
+            Button(action: { selectAdjacent(direction: -1) }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 11, weight: .black))
+                    Text("PREV")
+                        .font(.system(size: 10, weight: .black))
+                }
+                .foregroundColor(ObsidianTheme.neonCyan)
+                .frame(maxWidth: .infinity)
+                .frame(height: 36)
+                .background(ObsidianTheme.surfaceElevated)
+                .cornerRadius(10)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(ObsidianTheme.neonCyan.opacity(0.35), lineWidth: 1))
+            }
+            
+            Text("PROCEDURE \(currentIdx) OF \(procedures.count)")
+                .font(.system(size: 10, weight: .black, design: .monospaced))
+                .foregroundColor(ObsidianTheme.textSecondary)
+                .frame(width: 130)
+            
+            Button(action: { selectAdjacent(direction: 1) }) {
+                HStack(spacing: 4) {
+                    Text("NEXT")
+                        .font(.system(size: 10, weight: .black))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .black))
+                }
+                .foregroundColor(ObsidianTheme.neonCyan)
+                .frame(maxWidth: .infinity)
+                .frame(height: 36)
+                .background(ObsidianTheme.surfaceElevated)
+                .cornerRadius(10)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(ObsidianTheme.neonCyan.opacity(0.35), lineWidth: 1))
+            }
+        }
+        .padding(.horizontal)
     }
 }
 

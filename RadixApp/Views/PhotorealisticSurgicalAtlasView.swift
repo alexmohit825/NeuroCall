@@ -14,8 +14,8 @@ public struct PhotorealisticSurgicalAtlasView: View {
     @State private var dragOffset: CGSize = .zero
     @State private var lastDragOffset: CGSize = .zero
     @State private var selectedCallout: SurgicalCallout? = nil
-    @State private var showDangerOverlay: Bool = true
-    @State private var showCalloutPins: Bool = true
+    @State private var showDangerOverlay: Bool = false
+    @State private var showCalloutPins: Bool = false
     
     public init() {}
     
@@ -102,11 +102,34 @@ public struct PhotorealisticSurgicalAtlasView: View {
                         .padding(.trailing, 8)
                     }
                     
-                    // Controls Overlay (Top title & pin toggle + Bottom swipe hint)
-                    VStack {
-                        topControlsBar
-                        Spacer()
-                        bottomSwipeHintBar
+                    // Minimal Reset Button Only When Zoomed (Zero Text Boxes Overlaid on Image)
+                    if zoomScale > 1.05 || dragOffset != .zero {
+                        VStack {
+                            HStack {
+                                Spacer()
+                                Button(action: {
+                                    withAnimation(.spring()) {
+                                        zoomScale = 1.0
+                                        dragOffset = .zero
+                                        lastDragOffset = .zero
+                                    }
+                                }) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "arrow.counterclockwise")
+                                            .font(.system(size: 11, weight: .bold))
+                                        Text("Reset")
+                                            .font(.system(size: 10, weight: .bold))
+                                    }
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 5)
+                                    .background(Color.black.opacity(0.8))
+                                    .foregroundColor(ObsidianTheme.neonAmber)
+                                    .cornerRadius(8)
+                                }
+                                .padding(10)
+                            }
+                            Spacer()
+                        }
                     }
                 }
                 .frame(height: 380)
@@ -115,12 +138,12 @@ public struct PhotorealisticSurgicalAtlasView: View {
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(ObsidianTheme.borderSubtle, lineWidth: 1.5))
                 .padding(.horizontal, 14)
                 
-                // Active Callout Inspector Card
-                if let callout = selectedCallout {
-                    calloutInspectorCard(callout: callout)
-                        .padding(.horizontal, 14)
-                        .transition(.scale.combined(with: .opacity))
-                }
+                // Clean Single-Line Plate Caption Below Artwork
+                Text(selectedPlate.title)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(ObsidianTheme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
                 
                 // Tactical Operational Protocol Card (completely hidden if both steps and hazards are empty)
                 if !selectedPlate.steps.isEmpty || !selectedPlate.catastrophicHazards.isEmpty {
@@ -133,43 +156,25 @@ public struct PhotorealisticSurgicalAtlasView: View {
             .padding(.top, 10)
         }
         .background(ObsidianTheme.surfaceVoid)
-        .onAppear {
-            if selectedCallout == nil {
-                selectedCallout = selectedPlate.callouts.first
-            }
-        }
     }
     
     // MARK: - Header
     private var atlasHeader: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                HStack(spacing: 6) {
-                    Circle().fill(ObsidianTheme.neonAmber).frame(width: 8, height: 8)
-                    Text("STUDIO-GRADE SURGICAL ATLAS")
-                        .font(.system(size: 10, weight: .black))
-                        .tracking(1.8)
-                        .foregroundColor(ObsidianTheme.neonAmber)
-                }
-                Spacer()
-                if let idx = allOrderedPlates.firstIndex(of: selectedPlate) {
-                    Text("\(selectedPlate.domain.shortTitle) • \(idx + 1)/\(allOrderedPlates.count) ◀ ▶")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundColor(ObsidianTheme.neonCyan)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(ObsidianTheme.neonCyan.opacity(0.14))
-                        .cornerRadius(6)
-                }
+        HStack {
+            HStack(spacing: 6) {
+                Circle().fill(ObsidianTheme.neonAmber).frame(width: 8, height: 8)
+                Text("SURGICAL ATLAS")
+                    .font(.system(size: 11, weight: .black))
+                    .tracking(1.6)
+                    .foregroundColor(ObsidianTheme.neonAmber)
             }
-            Text("High-Definition Microsurgical & MRI Plates")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundColor(ObsidianTheme.textPrimary)
-            Text("Authentic Rhoton-caliber anatomical artwork and clinical MRI scans. Slide left or right on any plate to advance.")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(ObsidianTheme.textSecondary)
+            Spacer()
+            if let idx = allOrderedPlates.firstIndex(of: selectedPlate) {
+                Text("\(idx + 1) / \(allOrderedPlates.count)")
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundColor(ObsidianTheme.textSecondary)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
     }
     

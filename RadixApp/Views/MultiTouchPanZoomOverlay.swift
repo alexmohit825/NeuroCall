@@ -120,6 +120,19 @@ public struct MultiTouchPanZoomOverlay: UIViewRepresentable {
             return false
         }
 
+        // Prevent 1-finger pan from fighting vertical ScrollView when unzoomed; claim horizontal swipes immediately
+        public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            if let pan = gestureRecognizer as? UIPanGestureRecognizer, pan.maximumNumberOfTouches == 1 {
+                if parent.scale > 1.05 {
+                    return true
+                }
+                guard parent.allowHorizontalSwipe, let view = pan.view else { return false }
+                let velocity = pan.velocity(in: view)
+                return abs(velocity.x) > abs(velocity.y) * 1.15
+            }
+            return true
+        }
+
         @objc func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
             switch recognizer.state {
             case .began:
@@ -161,11 +174,11 @@ public struct MultiTouchPanZoomOverlay: UIViewRepresentable {
             } else if parent.allowHorizontalSwipe && recognizer.state == .ended {
                 // 1-finger slide side-to-side to advance or go back to adjacent plate
                 let velocity = recognizer.velocity(in: view)
-                if abs(translation.x) > 35 && abs(translation.x) > abs(translation.y) * 1.1 {
+                if (abs(translation.x) > 24 || abs(velocity.x) > 220) && abs(translation.x) >= abs(translation.y) {
                     HapticManager.impact(style: .medium)
-                    if translation.x < 0 || velocity.x < -300 {
+                    if translation.x < 0 || velocity.x < -220 {
                         parent.onSwipeNext?()
-                    } else if translation.x > 0 || velocity.x > 300 {
+                    } else if translation.x > 0 || velocity.x > 220 {
                         parent.onSwipePrevious?()
                     }
                 }
