@@ -275,6 +275,10 @@ public struct NeurosurgeryCalculatorsView: View {
                 }
                 .padding(.horizontal)
                 
+                // Peer-Reviewed Source Citations for Active Calculator (Guideline 1.4.1)
+                InlineCitationCard(citations: ClinicalCitationsCatalog.citations(forCalculator: selectedCalculator))
+                    .padding(.horizontal)
+                
                 // In-App Rating Banner (Apple Guideline 5.6.1 Compliant)
                 ratingBannerCard
                     .padding(.horizontal)

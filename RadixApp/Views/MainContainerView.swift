@@ -1,9 +1,32 @@
 import SwiftUI
 
 public struct MainContainerView: View {
-    @State private var selectedTab = 0
+    @State private var selectedTab: Int
+    @State private var isShowingCitations = false
     
-    public init() {}
+    public init() {
+        let args = ProcessInfo.processInfo.arguments
+        if let idx = args.firstIndex(of: "-initialTab"), idx + 1 < args.count, let tab = Int(args[idx + 1]) {
+            _selectedTab = State(initialValue: tab)
+        } else {
+            _selectedTab = State(initialValue: 0)
+        }
+    }
+    
+    private var sourcesToolbarButton: some View {
+        Button(action: {
+            HapticManager.impact(style: .light)
+            isShowingCitations = true
+        }) {
+            HStack(spacing: 4) {
+                Image(systemName: "book.closed.fill")
+                    .font(.system(size: 12, weight: .bold))
+                Text("Sources")
+                    .font(.system(size: 12, weight: .bold))
+            }
+            .foregroundColor(ObsidianTheme.neonCyan)
+        }
+    }
     
     public var body: some View {
         TabView(selection: $selectedTab) {
@@ -12,6 +35,11 @@ public struct MainContainerView: View {
                 EmergencyProtocolsView()
                     .navigationTitle("2 AM Crisis")
                     .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            sourcesToolbarButton
+                        }
+                    }
             }
             .tabItem {
                 Label("2 AM Crisis", systemImage: "cross.case.fill")
@@ -23,6 +51,11 @@ public struct MainContainerView: View {
                 ERConsultsView()
                     .navigationTitle("ER Consults")
                     .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            sourcesToolbarButton
+                        }
+                    }
             }
             .tabItem {
                 Label("ER Consults", systemImage: "stethoscope.circle.fill")
@@ -34,6 +67,11 @@ public struct MainContainerView: View {
                 NeurosurgicalProceduresView()
                     .navigationTitle("Bedside")
                     .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            sourcesToolbarButton
+                        }
+                    }
             }
             .tabItem {
                 Label("Bedside", systemImage: "target")
@@ -45,6 +83,11 @@ public struct MainContainerView: View {
                 NeurosurgeryCalculatorsView()
                     .navigationTitle("Calculators")
                     .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            sourcesToolbarButton
+                        }
+                    }
             }
             .tabItem {
                 Label("Calculators", systemImage: "function")
@@ -56,6 +99,11 @@ public struct MainContainerView: View {
                 PhotorealisticSurgicalAtlasView()
                     .navigationTitle("Surgical Anatomy & Atlas")
                     .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            sourcesToolbarButton
+                        }
+                    }
             }
             .tabItem {
                 Label("Surgical Anatomy & Atlas", systemImage: "book.pages.fill")
@@ -65,6 +113,9 @@ public struct MainContainerView: View {
         .tint(ObsidianTheme.neonCyan)
         .onChange(of: selectedTab) { _ in
             HapticManager.impact(style: .light)
+        }
+        .sheet(isPresented: $isShowingCitations) {
+            ClinicalCitationsSheet()
         }
     }
 }

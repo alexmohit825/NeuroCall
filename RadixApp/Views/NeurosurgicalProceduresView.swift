@@ -66,6 +66,15 @@ public struct NeurosurgicalProceduresView: View {
                     }
                 }
                 
+                // Peer-Reviewed Clinical Citations (Guideline 1.4.1)
+                InlineCitationCard(
+                    citations: [
+                        ClinicalCitationsCatalog.ncsEVD,
+                        ClinicalCitationsCatalog.btfTBI
+                    ]
+                )
+                .padding(.horizontal)
+                
                 Spacer(minLength: 32)
             }
             .padding(.top, 8)

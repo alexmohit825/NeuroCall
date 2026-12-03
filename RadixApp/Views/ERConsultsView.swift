@@ -50,6 +50,14 @@ public struct ERConsultsView: View {
                     
                     // SBAR Attending Call Briefing Trigger
                     sbarCallBriefingButton
+                    
+                    // Peer-Reviewed Clinical Citations (Guideline 1.4.1)
+                    InlineCitationCard(
+                        citations: selectedCategory == .spine
+                            ? [ClinicalCitationsCatalog.aansSpine, ClinicalCitationsCatalog.vaccaroSLIC, ClinicalCitationsCatalog.vaccaroTLICS]
+                            : [ClinicalCitationsCatalog.ahaSAH, ClinicalCitationsCatalog.ahaICH, ClinicalCitationsCatalog.btfSurgicalTBI]
+                    )
+                    .padding(.horizontal)
                 }
                 
                 Spacer(minLength: 40)

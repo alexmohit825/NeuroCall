@@ -104,3 +104,106 @@ jobs:
           echo "Target Bundle: com.AlexMohit.Trephine"
           echo "App Store Connect is processing the build for your iPhone."
           echo "=========================================================="
+
+  capture-screenshots:
+    name: 📸 Capture Real iPhone 6.9" & iPad Pro 13" App Store Screenshots
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🛠️ Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.0.app || sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.app || sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: ⚙️ Install XcodeGen
+        run: brew install xcodegen
+
+      - name: 🏗️ Generate Project & Build for iOS Simulator
+        run: |
+          xcodegen generate --spec project.yml
+          xcodebuild build \
+            -project NeuroCall.xcodeproj \
+            -scheme NeuroCall \
+            -sdk iphonesimulator \
+            -configuration Release \
+            -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: 📸 Capture Live App Screenshots (iPhone 6.9" & iPad Pro 13")
+        run: |
+          mkdir -p screenshots/iphone screenshots/ipad
+          APP_PATH=$(find build/sim/Build/Products/Release-iphonesimulator -name "NeuroCall.app" -maxdepth 2 | head -n 1)
+          echo "Built Simulator App: $APP_PATH"
+
+          # Find largest available iPhone Pro Max and iPad Pro 13-inch / 12.9-inch
+          IPHONE_UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import sys, json
+          d = json.load(sys.stdin)['devices']
+          best = None
+          for rt, devs in sorted(d.items(), reverse=True):
+              if 'iOS' not in rt: continue
+              for dev in devs:
+                  if 'Pro Max' in dev['name'] and dev.get('isAvailable', True):
+                      best = dev['udid']; break
+              if best: break
+          print(best or '')
+          ")
+
+          IPAD_UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import sys, json
+          d = json.load(sys.stdin)['devices']
+          best = None
+          for rt, devs in sorted(d.items(), reverse=True):
+              if 'iOS' not in rt: continue
+              for dev in devs:
+                  if ('iPad Pro 13-inch' in dev['name'] or 'iPad Pro (12.9-inch)' in dev['name']) and dev.get('isAvailable', True):
+                      best = dev['udid']; break
+              if best: break
+          print(best or '')
+          ")
+
+          echo "Selected iPhone UDID: $IPHONE_UDID"
+          echo "Selected iPad UDID:   $IPAD_UDID"
+
+          capture_device() {
+            local UDID="$1"
+            local OUTDIR="$2"
+            local PREFIX="$3"
+            if [ -z "$UDID" ]; then echo "No device for $PREFIX"; return; fi
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+            xcrun simctl install "$UDID" "$APP_PATH"
+
+            # Tab 4: Surgical Anatomy & Atlas (Primary Hero)
+            # Tab 0: 2 AM Crisis
+            # Tab 3: Calculators + PubMed Citations
+            # Tab 1: ER Consults
+            # Tab 2: Bedside Procedures
+            IDX=1
+            for TAB in 4 0 3 1 2; do
+              xcrun simctl terminate "$UDID" com.AlexMohit.Trephine || true
+              xcrun simctl launch "$UDID" com.AlexMohit.Trephine -skipOnboarding -initialTab "$TAB"
+              sleep 4
+              xcrun simctl io "$UDID" screenshot "$OUTDIR/${PREFIX}_shot${IDX}_tab${TAB}.png"
+              IDX=$((IDX + 1))
+            done
+            xcrun simctl shutdown "$UDID" || true
+          }
+
+          capture_device "$IPHONE_UDID" "screenshots/iphone" "iphone"
+          capture_device "$IPAD_UDID" "screenshots/ipad" "ipad"
+          ls -la screenshots/iphone screenshots/ipad
+
+      - name: 📦 Upload Screenshots Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots
+          path: screenshots/
+          retention-days: 7

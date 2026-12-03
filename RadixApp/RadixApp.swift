@@ -4,10 +4,14 @@ import SwiftUI
 struct NeuroCallApp: App {
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
 
+    private var shouldSkipOnboarding: Bool {
+        hasCompletedOnboarding || ProcessInfo.processInfo.arguments.contains("-skipOnboarding")
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
-                if hasCompletedOnboarding {
+                if shouldSkipOnboarding {
                     MainContainerView()
                 } else {
                     OnboardingFlowView(isOnboardingComplete: $hasCompletedOnboarding)

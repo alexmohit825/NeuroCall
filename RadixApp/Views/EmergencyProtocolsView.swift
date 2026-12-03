@@ -129,6 +129,17 @@ public struct EmergencyProtocolsView: View {
                     operativeChecklistsSection
                 }
                 
+                // Peer-Reviewed Clinical Citations (Guideline 1.4.1)
+                InlineCitationCard(
+                    citations: [
+                        ClinicalCitationsCatalog.btfSurgicalTBI,
+                        ClinicalCitationsCatalog.btfTBI,
+                        ClinicalCitationsCatalog.ncsReversal
+                    ],
+                    lightSurface: true
+                )
+                .padding(.horizontal)
+                
                 // Generate SBAR Button
                 sbarButton
             }
